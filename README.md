@@ -1,0 +1,55 @@
+# product_api
+
+Spring Boot ile yazdığım basit bir mağaza API'si. Ürünleri, kategorileri ve siparişleri yönetiyor. Spring Boot öğrenirken adım adım geliştirdiğim bir proje.
+
+## Kullandıklarım
+
+- Java 21, Spring Boot 4
+- Spring Data JPA, Hibernate
+- H2 (geliştirme ortamı)
+- Bean Validation
+- Swagger (springdoc-openapi)
+- Lombok
+- JUnit 5, Mockito
+
+## Çalıştırma
+
+```
+./mvnw spring-boot:run
+```
+
+Uygulama 8080 portunda açılıyor. Swagger arayüzü: http://localhost:8080/swagger-ui.html
+
+Varsayılan profil `dev`. Veritabanı olarak bellekte H2 kullanılıyor ve açılışta `data.sql` ile örnek veri yükleniyor.
+
+## Endpointler
+
+Ürünler
+
+- `GET /products`
+- `GET /products/{id}`
+- `GET /products/search?name=...`
+- `GET /products/page?page=0&size=10&sort=price,desc`
+- `POST /products`
+- `POST /products/bulk`
+- `PUT /products/{id}`
+- `DELETE /products/{id}`
+
+Siparişler
+
+- `GET /orders`
+- `GET /orders/{id}`
+- `POST /orders`
+- `DELETE /orders/{id}` (iptal, stok geri ekleniyor)
+
+## Notlar
+
+- Sipariş verilince ürünlerin stoğu düşüyor, stok yetmezse 409 dönüyor. Siparişteki bir ürün hata verirse işlemin tamamı geri alınıyor.
+- Listelemelerde N+1 problemini join fetch ve EntityGraph ile çözdüm.
+- Hatalar GlobalExceptionHandler üzerinden ProblemDetail formatında dönüyor.
+
+## Testler
+
+```
+./mvnw test
+```

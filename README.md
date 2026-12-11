@@ -6,7 +6,8 @@ Spring Boot ile yazdığım basit bir mağaza API'si. Ürünleri, kategorileri v
 
 - Java 21, Spring Boot 4
 - Spring Data JPA, Hibernate
-- H2 (geliştirme ortamı)
+- H2 (geliştirme ortamı), PostgreSQL (prod)
+- Docker, Docker Compose
 - Bean Validation
 - Swagger (springdoc-openapi)
 - Lombok
@@ -21,6 +22,14 @@ Spring Boot ile yazdığım basit bir mağaza API'si. Ürünleri, kategorileri v
 Uygulama 8080 portunda açılıyor. Swagger arayüzü: http://localhost:8080/swagger-ui.html
 
 Varsayılan profil `dev`. Veritabanı olarak bellekte H2 kullanılıyor ve açılışta `data.sql` ile örnek veri yükleniyor.
+
+Docker ile çalıştırmak için:
+
+```
+docker compose up -d --build
+```
+
+Bu komut PostgreSQL'i ve uygulamayı birlikte ayağa kaldırıyor. Uygulama `prod` profiliyle çalışıyor ve PostgreSQL'e bağlanıyor. Veriler volume'da tutulduğu için container'lar silinse bile kaybolmuyor.
 
 ## Endpointler
 

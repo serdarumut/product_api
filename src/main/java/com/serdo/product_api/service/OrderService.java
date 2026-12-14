@@ -1,5 +1,6 @@
 package com.serdo.product_api.service;
 
+import com.serdo.product_api.client.NotificationClient;
 import com.serdo.product_api.dto.OrderItemRequest;
 import com.serdo.product_api.dto.OrderRequest;
 import com.serdo.product_api.dto.OrderResponse;
@@ -29,6 +30,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final Clock clock;
+    private final NotificationClient notificationClient;
 
     @Transactional
     public OrderResponse create(OrderRequest request) {
@@ -59,6 +61,7 @@ public class OrderService {
 
         Order saved = orderRepository.save(order);
         log.info("Sipariş oluşturuldu. id={}, toplam={}", saved.getId(), saved.getTotalPrice());
+        notificationClient.send(saved.getId(), saved.getTotalPrice());
 
         return OrderResponse.from(saved);
     }

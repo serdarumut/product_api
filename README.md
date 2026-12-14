@@ -11,6 +11,7 @@ Spring Boot ile yazdığım basit bir mağaza API'si. Ürünleri, kategorileri v
 - Bean Validation
 - Swagger (springdoc-openapi)
 - Lombok
+- RestClient
 - JUnit 5, Mockito
 
 ## Çalıştırma
@@ -29,7 +30,11 @@ Docker ile çalıştırmak için:
 docker compose up -d --build
 ```
 
-Bu komut PostgreSQL'i ve uygulamayı birlikte ayağa kaldırıyor. Uygulama `prod` profiliyle çalışıyor ve PostgreSQL'e bağlanıyor. Veriler volume'da tutulduğu için container'lar silinse bile kaybolmuyor.
+Bu komut PostgreSQL'i, uygulamayı ve bildirim servisini birlikte ayağa kaldırıyor. Uygulama `prod` profiliyle çalışıyor ve PostgreSQL'e bağlanıyor. Veriler volume'da tutulduğu için container'lar silinse bile kaybolmuyor.
+
+## Bildirim servisi
+
+`notification-service` klasöründe ayrı küçük bir Spring Boot uygulaması var, 8081 portunda çalışıyor. Sipariş oluşunca product_api RestClient ile bu servise `POST /notifications` isteği atıyor. Bildirim servisi kapalıysa ya da geç cevap verirse sipariş yine kaydediliyor, hata sadece log'a yazılıyor (timeout 3 saniye).
 
 ## Endpointler
 

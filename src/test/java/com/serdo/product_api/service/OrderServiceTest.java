@@ -1,5 +1,6 @@
 package com.serdo.product_api.service;
 
+import com.serdo.product_api.client.NotificationClient;
 import com.serdo.product_api.dto.OrderItemRequest;
 import com.serdo.product_api.dto.OrderRequest;
 import com.serdo.product_api.exception.InsufficientStockException;
@@ -26,6 +27,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,13 +42,16 @@ class OrderServiceTest {
     @Mock
     ProductRepository productRepository;
 
+    @Mock
+    NotificationClient notificationClient;
+
     Clock clock = Clock.fixed(Instant.parse("2026-12-11T10:00:00Z"), ZoneOffset.UTC);
 
     OrderService orderService;
 
     @BeforeEach
     void setUp() {
-        orderService = new OrderService(orderRepository, productRepository, clock);
+        orderService = new OrderService(orderRepository, productRepository, clock, notificationClient);
     }
 
     @Test
@@ -60,6 +66,7 @@ class OrderServiceTest {
                 .hasMessageContaining("Laptop");
 
         verify(orderRepository, never()).save(any());
+        verify(notificationClient, never()).send(any(), anyDouble());
     }
 
     @Test
@@ -82,6 +89,7 @@ class OrderServiceTest {
         assertThat(laptop.getStock()).isEqualTo(4);
         assertThat(mouse.getStock()).isEqualTo(48);
         verify(orderRepository).save(any(Order.class));
+        verify(notificationClient).send(any(), eq(26000.0));
     }
 
 }

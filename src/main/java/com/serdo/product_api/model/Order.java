@@ -23,6 +23,10 @@ public class Order {
     private LocalDateTime createdAt;
     private double totalPrice;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private AppUser user;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderItem> items = new ArrayList<>();
 
@@ -30,5 +34,4 @@ public class Order {
         items.add(item);
         item.setOrder(this);
     }
-
 }

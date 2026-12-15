@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -44,8 +45,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Beklenmeyen bir hata oluştu");
     }
 
-    @ExceptionHandler(InsufficientStockException.class)
-    public ProblemDetail handleConflict(InsufficientStockException ex) {
+    @ExceptionHandler({InsufficientStockException.class, UsernameAlreadyExistsException.class, ProductInUseException.class})
+    public ProblemDetail handleConflict(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
+        log.warn("Ayni anda guncelleme cakismasi", ex);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Kayit ayni anda baska bir islemle degisti, lutfen tekrar deneyin");
     }
 }

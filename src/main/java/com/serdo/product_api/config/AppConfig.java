@@ -26,6 +26,7 @@ public class AppConfig {
         factory.setReadTimeout(Duration.ofSeconds(3));
         return RestClient.builder()
                 .baseUrl(url)
+                .requestFactory(factory)
                 .build();
     }
 }

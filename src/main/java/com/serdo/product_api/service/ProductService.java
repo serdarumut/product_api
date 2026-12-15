@@ -1,25 +1,23 @@
 package com.serdo.product_api.service;
 
-import com.serdo.product_api.dto.OrderResponse;
 import com.serdo.product_api.dto.ProductRequest;
 import com.serdo.product_api.dto.ProductResponse;
 import com.serdo.product_api.exception.CategoryNotFoundException;
+import com.serdo.product_api.exception.ProductInUseException;
 import com.serdo.product_api.exception.ProductNotFoundException;
 import com.serdo.product_api.model.Category;
 import com.serdo.product_api.model.Product;
 import com.serdo.product_api.repository.CategoryRepository;
+import com.serdo.product_api.repository.OrderRepository;
 import com.serdo.product_api.repository.ProductRepository;
-import jakarta.persistence.Entity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +26,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final OrderRepository orderRepository;
 
     public List<ProductResponse> getProducts() {
         List<ProductResponse> result = new ArrayList<>();
@@ -51,7 +50,7 @@ public class ProductService {
     @Transactional
     public ProductResponse create(ProductRequest request) {
         Category category = findCategory(request.categoryId());
-        Product product = new Product(null, request.name(), request.price(), 0, category);
+        Product product = new Product(null, request.name(), request.price(), request.stock(), category);
         Product saved = productRepository.save(product);
         return ProductResponse.from(saved);
     }
@@ -59,6 +58,9 @@ public class ProductService {
     @Transactional
     public void delete(Long id) {
         findProduct(id);
+        if (orderRepository.existsItemWithProduct(id)) {
+            throw new ProductInUseException(id);
+        }
         productRepository.deleteById(id);
     }
 
@@ -67,17 +69,14 @@ public class ProductService {
         Product existing = findProduct(id);
         existing.setName(request.name());
         existing.setPrice(request.price());
+        existing.setStock(request.stock());
         existing.setCategory(findCategory(request.categoryId()));
-        Product saved = productRepository.save(existing);
-        return ProductResponse.from(saved);
+        return ProductResponse.from(existing);
     }
 
     private Product findProduct(Long id) {
-        Optional<Product> kutu = productRepository.findById(id);
-        if (kutu.isEmpty()) {
-            throw new ProductNotFoundException(id);
-        }
-        return kutu.get();
+        return productRepository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     private Category findCategory(Long id) {
@@ -97,8 +96,4 @@ public class ProductService {
         }
         return result;
     }
-
-
-
-
 }

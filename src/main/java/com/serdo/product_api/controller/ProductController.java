@@ -65,7 +65,7 @@ public class ProductController {
     }
 
     @PostMapping("/products/bulk")
-    public ResponseEntity<List<ProductResponse>> createAll(@RequestBody List<ProductRequest> requests) {
+    public ResponseEntity<List<ProductResponse>> createAll(@RequestBody List<@Valid ProductRequest> requests) {
         List<ProductResponse> saved = productService.createAll(requests);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }

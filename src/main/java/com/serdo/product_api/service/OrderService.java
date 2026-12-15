@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +39,7 @@ public class OrderService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public OrderResponse create(OrderRequest request, String username) {
         AppUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Kullanici bulunamadi: " + username));
@@ -87,6 +89,7 @@ public class OrderService {
     }
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public void cancel(Long id, String username, boolean admin) {
         Order order = findAccessibleOrder(id, username, admin);
 

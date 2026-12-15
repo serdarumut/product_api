@@ -13,6 +13,8 @@ import com.serdo.product_api.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,7 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final OrderRepository orderRepository;
 
+    @Cacheable("products")
     public List<ProductResponse> getProducts() {
         List<ProductResponse> result = new ArrayList<>();
         for (Product p : productRepository.findAllWithCategory()) {
@@ -48,6 +51,7 @@ public class ProductService {
     }
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public ProductResponse create(ProductRequest request) {
         Category category = findCategory(request.categoryId());
         Product product = new Product(null, request.name(), request.price(), request.stock(), category);
@@ -56,6 +60,7 @@ public class ProductService {
     }
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public void delete(Long id) {
         findProduct(id);
         if (orderRepository.existsItemWithProduct(id)) {
@@ -65,6 +70,7 @@ public class ProductService {
     }
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public ProductResponse update(Long id, ProductRequest request) {
         Product existing = findProduct(id);
         existing.setName(request.name());
@@ -89,6 +95,7 @@ public class ProductService {
     }
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public List<ProductResponse> createAll(List<ProductRequest> requests) {
         List<ProductResponse> result = new ArrayList<>();
         for (ProductRequest request : requests) {

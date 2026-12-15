@@ -11,8 +11,9 @@ Spring Boot ile yazdığım basit bir mağaza API'si. Ürünleri, kategorileri v
 - Bean Validation
 - Swagger (springdoc-openapi)
 - Lombok
-- RestClient
-- Spring Security (Basic Auth, BCrypt, roller)
+- Spring Security (JWT, BCrypt, roller)
+- Apache Kafka (bildirim servisine mesaj)
+- Spring Cache
 - JUnit 5, Mockito
 
 ## Çalıştırma
@@ -25,21 +26,25 @@ Uygulama 8080 portunda açılıyor. Swagger arayüzü: http://localhost:8080/swa
 
 Varsayılan profil `dev`. Veritabanı olarak bellekte H2 kullanılıyor ve açılışta `data.sql` ile örnek veri yükleniyor.
 
-Docker ile çalıştırmak için önce `.env.example` dosyasını `.env` adıyla kopyalayıp şifreleri doldurmak gerekiyor, sonra:
+Docker ile çalıştırmak için önce `.env.example` dosyasını `.env` adıyla kopyalayıp şifreleri doldurmak gerekiyor (`JWT_SECRET` en az 32 karakter olmalı), sonra:
 
 ```
 docker compose up -d --build
 ```
 
-Bu komut PostgreSQL'i, uygulamayı ve bildirim servisini birlikte ayağa kaldırıyor. Uygulama `prod` profiliyle çalışıyor ve PostgreSQL'e bağlanıyor. Veriler volume'da tutulduğu için container'lar silinse bile kaybolmuyor.
+Bu komut PostgreSQL'i, Kafka'yı, uygulamayı ve bildirim servisini birlikte ayağa kaldırıyor (4 container). Uygulama `prod` profiliyle çalışıyor ve PostgreSQL'e bağlanıyor. Veriler volume'da tutulduğu için container'lar silinse bile kaybolmuyor.
 
 ## Bildirim servisi
 
-`notification-service` klasöründe ayrı küçük bir Spring Boot uygulaması var, 8081 portunda çalışıyor. Sipariş oluşunca product_api RestClient ile bu servise `POST /notifications` isteği atıyor. Bildirim servisi kapalıysa ya da geç cevap verirse sipariş yine kaydediliyor, hata sadece log'a yazılıyor (timeout 3 saniye).
+`notification-service` klasöründe ayrı küçük bir Spring Boot uygulaması var. Web tarafı yok, sadece Kafka'yı dinliyor.
+
+Sipariş veritabanına kesin kaydedildikten sonra (`@TransactionalEventListener(AFTER_COMMIT)`) product_api, `order-created` topic'ine bir mesaj gönderiyor. Bildirim servisi bu mesajı `@KafkaListener` ile alıp işliyor (şimdilik log'a yazıyor). İki servis birbirini doğrudan çağırmıyor. Bildirim servisi kapalıysa sipariş yine oluşuyor, mesaj Kafka'da bekliyor ve servis açılınca işleniyor.
 
 ## Giriş ve roller
 
-`POST /auth/register` ile kayıt olunuyor, yeni kullanıcı her zaman USER rolüyle oluşuyor. Açılışta bir `admin` kullanıcısı oluşturuluyor. İsteklerde Basic Auth kullanılıyor.
+`POST /auth/register` ile kayıt olunuyor, yeni kullanıcı her zaman USER rolüyle oluşuyor. Açılışta bir `admin` kullanıcısı oluşturuluyor.
+
+`POST /auth/login` kullanıcı adı ve şifreyle bir JWT dönüyor (1 saat geçerli, içinde kullanıcı adı ve rol var). Sonraki isteklerde `Authorization: Bearer <token>` başlığı gönderiliyor. Sunucu oturum tutmuyor (stateless). Swagger'da sağ üstteki Authorize butonundan token girilebiliyor.
 
 - Ürünleri listelemek herkese açık
 - Ürün ekleme, güncelleme, silme sadece ADMIN
@@ -68,6 +73,7 @@ Siparişler
 Kullanıcı
 
 - `POST /auth/register`
+- `POST /auth/login`
 
 ## Notlar
 
@@ -77,6 +83,8 @@ Kullanıcı
 - Aynı anda iki siparişin stoğu yanlış düşürmemesi için üründe `@Version` (optimistic locking) var.
 - Bildirim, sipariş veritabanına kesin kaydedildikten sonra gönderiliyor (`@TransactionalEventListener`).
 - Siparişte kullanılan bir ürün silinmek istenirse 409 dönüyor.
+- Ürün listesi cache'te tutuluyor (`@Cacheable`). Ürün eklenince, güncellenince, silinince ya da sipariş stoğu değiştirince cache temizleniyor (`@CacheEvict`).
+- Şifreler ve JWT anahtarı koda yazılmıyor, prod'da ortam değişkenlerinden (`.env`) okunuyor.
 
 ## Testler
 

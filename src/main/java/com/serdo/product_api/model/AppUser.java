@@ -27,5 +27,5 @@ public class AppUser {
     private Role role;
 }
 
-// Neden AppUser, user değil dersek  Spring Security'nin kendi User sınıfı var, AppUserDetailsService'de ikisi de aynı dosyada kullanıldığından çakışma yaşanmasın.
+// Neden AppUser, user değil dersek  Spring Security'nin kendi User sınıfı var, isimleri çakışmasın diye.
 

@@ -86,6 +86,18 @@ Kullanıcı
 - Ürün listesi cache'te tutuluyor (`@Cacheable`). Ürün eklenince, güncellenince, silinince ya da sipariş stoğu değiştirince cache temizleniyor (`@CacheEvict`).
 - Şifreler ve JWT anahtarı koda yazılmıyor, prod'da ortam değişkenlerinden (`.env`) okunuyor.
 
+## Geliştirilebilecek noktalar
+
+Öğrenme sürecinde bazı yerleri bilerek basit tuttum. Gerçek bir projede şunları farklı yapardım:
+
+- **Para tipi:** Fiyat ve tutarlar `double`. Ondalık hatalarını önlemek için `BigDecimal` kullanılmalı.
+- **Kafka'ya gönderim:** Sipariş kaydedildiği anda Kafka kapalıysa mesaj kayboluyor. Outbox pattern ile mesaj siparişle aynı transaction'da bir tabloya yazılıp ayrıca gönderilebilir.
+- **Tekrar gelen mesajlar:** Kafka aynı mesajı birden fazla teslim edebilir. Bildirim servisi işlenen sipariş id'lerini tutarak tekrarları atlamalı (idempotent consumer).
+- **Sipariş iptali:** İptal edilen sipariş siliniyor. Bunun yerine `CANCELLED` gibi bir durum alanıyla kayıt saklanmalı.
+- **Oturum:** Token 1 saat geçerli ve çıkış yok. Kısa ömürlü token ile refresh token kullanılabilir.
+- **Veritabanı değişiklikleri:** Prod'da `ddl-auto=update` kullanılıyor. Flyway veya Liquibase ile versiyonlu migration'lar daha güvenli.
+- **Cache:** Cache uygulama belleğinde. Birden fazla kopya çalışırsa Redis gibi ortak bir cache gerekir.
+
 ## Testler
 
 ```
